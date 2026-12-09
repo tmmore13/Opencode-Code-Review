@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OpenCode Code Review Settings",
+  "type": "object",
+  "properties": {
+    "codeReview": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "automaticReview": { "type": "boolean", "default": false },
+        "automaticRepair": { "type": "boolean", "default": false },
+        "automaticTesting": { "type": "boolean", "default": true },
+        "securityScanning": { "type": "boolean", "default": true },
+        "maximumRepairAttempts": { "type": "integer", "minimum": 0, "maximum": 10, "default": 3 },
+        "reviewDepth": { "type": "string", "enum": ["quick","standard","deep","security","full project"], "default": "standard" },
+        "localOnly": { "type": "boolean", "default": true },
+        "sequentialModelLoading": { "type": "boolean", "default": true },
+        "models": {
+          "type": "object",
+          "properties": {
+            "planner": { "type": ["string","null"] },
+            "coder": { "type": ["string","null"] },
+            "reviewer": { "type": ["string","null"] },
+            "tester": { "type": ["string","null"] },
+            "repair": { "type": ["string","null"] },
+            "fallback": { "type": ["string","null"] }
+          },
+          "additionalProperties": false
+        },
+        "qualityGates": {
+          "type": "object",
+          "properties": {
+            "requirePassingTests": { "type": "boolean", "default": true },
+            "requireSuccessfulBuild": { "type": "boolean", "default": true },
+            "blockCriticalFindings": { "type": "boolean", "default": true },
+            "blockHighSeverityFindings": { "type": "boolean", "default": true },
+            "requireSecurityScan": { "type": "boolean", "default": true }
+          }
+        }
+      },
+      "required": ["enabled"]
+    }
+  }
+}

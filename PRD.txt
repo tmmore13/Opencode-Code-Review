@@ -1,0 +1,765 @@
+# Product Requirements Document
+## AI Code Review Agent for OpenCode
+
+**Version:** 1.2  
+**Deployment:** Local
+**Primary integration:** OpenCode  
+**Target platforms:** Linux, Windows and macOS
+
+## 1. Product Overview
+
+Develop an integrated AI code review agent for OpenCode that independently reviews AI-generated software, executes automated validation, identifies security vulnerabilities and provides actionable feedback to coding agents.
+
+Users must be able to configure the model used by every AI-powered function directly through the existing OpenCode Settings interface without manually editing configuration files.
+
+The system must support both local and cloud-based language models without requiring a specific model or provider.
+
+## 2. Product Goals
+
+- Improve the reliability of AI-generated software.
+- Automate independent code reviews.
+- Detect bugs and security vulnerabilities.
+- Detect hallucinated APIs and dependencies.
+- Automate testing and validation.
+- Automatically return review findings to coding agents.
+- Support configurable AI models.
+- Integrate seamlessly with the existing OpenCode interface.
+- Support local inference without paid subscriptions.
+- Minimize manual intervention.
+- Prevent approval when mandatory quality checks fail.
+
+## 3. OpenCode Settings Integration
+
+### 3.1 Settings Navigation
+
+Add a new section to the existing OpenCode Settings interface:
+
+**Settings → Code Review**
+
+The section must follow the existing OpenCode design language, including typography, spacing, colors, controls and dark/light themes.
+
+Users should not need to open a separate application to configure the review agent.
+
+### 3.2 Model Selection
+
+Provide configurable model selectors for every AI-powered function, including at least these roles:
+
+| Setting | Purpose |
+|---|---|
+| Planning model | Creates implementation plans |
+| Coding model | Implements software |
+| Code review model | Independently reviews code |
+| Testing model | Generates and evaluates tests |
+| Repair model | Corrects identified defects |
+| Fallback model | Handles unavailable primary models |
+
+The code review model must be independently configurable from the primary OpenCode coding model.
+
+Each model selector must:
+
+- Display compatible models from configured providers.
+- Support searchable model selection.
+- Display the model name and provider.
+- Support locally hosted models.
+- Support cloud-based models.
+- Include an option to inherit the default OpenCode model.
+- Allow users to change models without restarting the application where supported.
+- Automatically save the selection to persistent configuration.
+- Restore previous settings after restarting OpenCode.
+
+No model name should be hardcoded into the review agent.
+
+### 3.3 Proposed Settings Layout
+
+**Code Review Settings**
+
+| Setting | Example value |
+|---|---|
+| Enable code review agent | On |
+| Automatically review changes | On |
+| Code review provider | Inherit from selected review model |
+| Code review model | User-selected configured model |
+| Coding model | User-selected configured model |
+| Planning model | User-selected configured model |
+| Testing model | Inherit review model or select another model |
+| Repair model | Inherit coding model or select another model |
+| Fallback model | None or user-selected configured model |
+| Review context window | Provider default |
+| Maximum repair attempts | 3 |
+| Review depth | Standard |
+| Automatic corrections | On |
+| Automatic testing | On |
+| Security scanning | On |
+| Require approval before commit | On |
+| Local-only inference | On |
+| Sequential model loading | On |
+
+These values are examples, not mandatory defaults for every installation.
+
+No model is prescribed by this PRD. All model assignments for AI-powered functions must be changeable in OpenCode Settings, including planning, coding, reviewing, test generation/evaluation, repair, and fallback. Settings must offer configured compatible models and supported inheritance/default options; the implementation must not impose a fixed model for any role.
+
+### 3.4 Configuration Synchronization
+
+Settings changed in the UI must be synchronized with persistent configuration.
+
+Requirements:
+
+- Support global configuration.
+- Support project-specific overrides.
+- Clearly display the currently effective configuration.
+- Validate model identifiers before saving.
+- Preserve unrelated configuration values.
+- Support existing JSON and JSONC configurations.
+- Handle invalid or unavailable models gracefully.
+- Prevent configuration corruption.
+- Support resetting individual settings to their defaults.
+- Detect configuration changes made outside the UI.
+
+Where possible, use OpenCode's native configuration mechanisms rather than creating a separate configuration system.
+
+### 3.5 Model Availability
+
+The interface must display:
+
+- Available model names.
+- Configured providers.
+- Local or remote inference status.
+- Model connection availability.
+- Context window limits when available.
+- Model capabilities when available.
+- Model connection errors.
+
+Provide a **Test Model Connection** button.
+
+If the selected model is unavailable, the system must display an actionable error and must not silently switch to a paid cloud provider.
+
+## 4. System Architecture
+
+### 4.1 Planning Agent
+
+Responsibilities:
+
+- Analyze project requirements.
+- Divide projects into individual tasks.
+- Define acceptance criteria.
+- Establish architecture.
+- Generate implementation instructions.
+- Create independent acceptance tests.
+
+### 4.2 Coding Agent
+
+Responsibilities:
+
+- Implement assigned tasks.
+- Modify relevant source files.
+- Follow project requirements.
+- Execute development tests.
+- Correct identified defects.
+- Submit completed changes for review.
+
+### 4.3 Code Review Agent
+
+Responsibilities:
+
+- Independently inspect code changes.
+- Identify software defects.
+- Evaluate security risks.
+- Evaluate code quality.
+- Verify acceptance criteria.
+- Evaluate test coverage.
+- Identify architectural violations.
+- Generate structured review reports.
+- Recommend approval or rejection.
+
+The reviewing agent must have read-only access to source code.
+
+### 4.4 Validation Engine
+
+A deterministic validation engine responsible for:
+
+- Automated testing.
+- Static analysis.
+- Compilation.
+- Linting.
+- Type checking.
+- Dependency vulnerability scanning.
+- Credential detection.
+- Test coverage reporting.
+
+The validation engine must operate independently of the language model.
+
+### 4.5 Workflow Orchestrator
+
+Responsibilities:
+
+- Manage agent execution.
+- Coordinate model switching.
+- Track implementation progress.
+- Manage review and repair cycles.
+- Collect validation results.
+- Enforce quality gates.
+- Prevent infinite repair loops.
+
+## 5. Automated Development Workflow
+
+1. The planning agent defines an implementation task.
+2. Acceptance criteria and tests are established.
+3. The coding agent implements the task.
+4. Automated validation executes.
+5. Failed validation results are returned to the coding agent.
+6. The selected review model independently reviews the changes.
+7. Review findings are returned to the repair agent.
+8. The repair agent corrects confirmed defects.
+9. Automated tests run again.
+10. The reviewing model performs another review.
+11. The task is approved when all required quality gates pass.
+12. Approved changes become eligible for a commit or merge.
+
+The maximum number of repair attempts must be configurable through OpenCode Settings.
+
+The default maximum is three attempts.
+
+Unresolved issues must be reported to the user.
+
+## 6. Code Review Capabilities
+
+### Functional Correctness
+
+- Incorrect business logic.
+- Invalid calculations.
+- Broken functionality.
+- Missing edge cases.
+- Incorrect return values.
+- Missing functionality.
+- Regression risks.
+
+### Security
+
+- SQL injection.
+- Cross-site scripting.
+- Command injection.
+- Path traversal.
+- Broken authentication.
+- Broken authorization.
+- Hardcoded credentials.
+- Unsafe API endpoints.
+- Sensitive data exposure.
+- Unsafe file uploads.
+- Insecure dependencies.
+- Missing input validation.
+
+### Performance
+
+- Inefficient algorithms.
+- Memory leaks.
+- Excessive memory usage.
+- Unnecessary database queries.
+- Blocking operations.
+- Excessive network requests.
+- Resource management issues.
+- Unnecessary CPU or GPU utilization.
+
+### Code Quality
+
+- Maintainability.
+- Code duplication.
+- Naming conventions.
+- Function complexity.
+- Documentation.
+- Error handling.
+- Architectural consistency.
+
+### AI-Specific Defects
+
+- Hallucinated APIs.
+- Nonexistent libraries.
+- Invalid dependency versions.
+- Placeholder implementations.
+- Fake test results.
+- Incomplete functions.
+- Unnecessary architectural changes.
+- Invented configuration options.
+- Hardcoded values that bypass functionality.
+- Tests that do not verify actual behavior.
+
+## 7. Configurable Review Depth
+
+Users must be able to select the review depth through OpenCode Settings.
+
+| Review mode | Behavior |
+|---|---|
+| Quick | Review changed code for obvious defects |
+| Standard | Review changes, surrounding code and relevant tests |
+| Deep | Review dependencies, architecture and edge cases |
+| Security | Focus on security vulnerabilities |
+| Full project | Review the repository in individual modules |
+
+Standard review should be the default.
+
+The system must estimate or display context consumption where supported and avoid silently truncating important source code.
+
+## 8. Automated Testing
+
+Automatically detect existing project frameworks and validation commands.
+
+Supported tools should include:
+
+| Purpose | Tools |
+|---|---|
+| Python | Pytest, Ruff |
+| JavaScript | Vitest, ESLint |
+| TypeScript | TypeScript compiler, Vitest |
+| Browser testing | Playwright |
+| Static security analysis | Semgrep |
+| Python security | Bandit |
+| Dependency security | pip-audit, npm audit |
+| Secret detection | Gitleaks |
+| Container security | Trivy |
+| Code quality | SonarQube |
+
+Testing must support:
+
+- Unit tests.
+- Integration tests.
+- End-to-end tests.
+- Regression tests.
+- Compilation.
+- Type checking.
+- Test coverage.
+- Project-specific validation commands.
+
+Users must be able to enable, disable and configure optional validation tools through Settings.
+
+Mandatory quality checks cannot be silently bypassed by an AI agent.
+
+## 9. Review Report
+
+Reviews must be displayed directly within the OpenCode interface.
+
+Each finding must include:
+
+- Severity.
+- Category.
+- File path.
+- Line number.
+- Problem description.
+- Supporting evidence.
+- Potential consequences.
+- Recommended correction.
+- Confidence level.
+- Resolution status.
+
+### Severity Levels
+
+| Severity | Description |
+|---|---|
+| Critical | Severe vulnerability, data loss or system failure |
+| High | Significant defect or security risk |
+| Medium | Functional or maintainability problem |
+| Low | Minor quality issue |
+| Informational | Optional improvement |
+
+### Review Verdicts
+
+- APPROVED
+- CHANGES REQUIRED
+- MANUAL REVIEW REQUIRED
+- VALIDATION FAILED
+
+The interface should allow users to navigate directly to the affected source file where supported.
+
+Review reports must be exportable as JSON, Markdown and SARIF.
+
+## 10. Quality Gates
+
+Approval must be blocked when:
+
+- Mandatory automated tests fail.
+- Compilation fails.
+- Required type checks fail.
+- Confirmed critical or high-severity defects remain unresolved.
+- Exposed credentials are detected.
+- Blocking security vulnerabilities remain unresolved.
+- Acceptance criteria are not satisfied.
+- Required validation tools fail to execute.
+
+Quality thresholds must be configurable by project.
+
+Approval must be associated with the exact reviewed Git commit or source snapshot.
+
+Subsequent source changes must invalidate the previous approval.
+
+## 11. OpenCode Commands
+
+| Command | Function |
+|---|---|
+| `/review` | Review current changes |
+| `/review-full` | Review the entire project |
+| `/review-security` | Perform a security review |
+| `/review-performance` | Review performance |
+| `/review-fix` | Correct identified defects |
+| `/validate` | Run automated validation |
+| `/review-status` | Display review status |
+| `/review-report` | Generate review report |
+| `/review-settings` | Open code review settings where supported |
+
+Commands and graphical controls must use the same saved configuration.
+
+## 12. Model Provider Support
+
+The system must reuse OpenCode's existing provider infrastructure wherever possible.
+
+Potential providers include:
+
+- Local OpenAI-compatible inference servers.
+- llama.cpp.
+- Ollama.
+- LM Studio.
+- vLLM.
+- OpenAI.
+- Anthropic.
+- Google Gemini.
+- OpenRouter.
+- Other compatible OpenCode providers.
+
+Provider availability depends on the installed OpenCode version and configured integrations.
+
+The system must not require users to configure the same provider twice.
+
+## 13. Local Model Management
+
+Support configurable local inference settings:
+
+- Model context window.
+- Maximum output tokens.
+- Temperature where supported.
+- Request timeout.
+- Sequential model loading.
+- Model loading and unloading where supported.
+- GPU memory monitoring where available.
+- Configurable fallback behavior.
+- Context utilization monitoring.
+
+### Reference Hardware Configuration
+
+The system should support older, multi-GPU workstations, including:
+
+| Component | Reference hardware |
+|---|---|
+| Workstation | HP Z840 |
+| GPU 1 | Tesla M60 |
+| GPU 2 | Quadro M6000 12GB |
+| Combined VRAM | 28GB |
+| Operating system | Debian 13 |
+
+Simultaneous loading of multiple models must not be required.
+
+Sequential model switching should be available for systems with limited VRAM when supported by the inference server.
+
+The review agent must not assume that combined GPU memory is a single contiguous allocation.
+
+## 14. Large Repository Support
+
+The system must minimize unnecessary token consumption.
+
+Required capabilities:
+
+- Git diff analysis.
+- Staged and unstaged change detection.
+- Untracked file detection.
+- Relevant file retrieval.
+- Dependency relationship analysis.
+- Changed function detection.
+- Incremental reviews.
+- Persistent project summaries.
+- Repository indexing.
+- Review result caching.
+- Configurable context limits.
+
+Large repositories should be reviewed in logical modules rather than sending the entire repository to the model at once.
+
+## 15. User Interface Integration
+
+The primary interface must remain inside OpenCode.
+
+### Review Panel
+
+Display:
+
+- Current review stage.
+- Selected review model.
+- Review progress.
+- Automated test results.
+- Security findings.
+- Review findings.
+- Repair attempt count.
+- Final verdict.
+
+### Review Controls
+
+Provide controls to:
+
+- Start a review.
+- Cancel a review.
+- Retry a review.
+- Request automatic corrections.
+- Open affected files.
+- Export results.
+- Change review settings.
+- View review history.
+
+The interface must remain consistent with the original OpenCode UI.
+
+A separate web dashboard must not be required.
+
+## 16. Git Integration
+
+Support:
+
+- Uncommitted change reviews.
+- Individual commit reviews.
+- Branch comparisons.
+- Pull request reviews.
+- Commit-based approval tracking.
+- Pre-commit validation.
+- CI/CD integration.
+- Required validation status checks.
+- Detection of unauthorized test modifications.
+
+Optional GitHub integration should support blocking merges through required status checks.
+
+Git history must not be rewritten without explicit authorization.
+
+## 17. Security and Isolation
+
+Requirements:
+
+- Read-only review agent permissions.
+- Restricted shell execution.
+- Isolated testing environments.
+- Configurable command allowlists.
+- No production credentials in test environments.
+- No automatic production deployment.
+- Sensitive data redaction.
+- Test execution timeouts.
+- Resource limits.
+- Protection against prompt injection embedded in source files.
+- Human approval for high-risk operations.
+- Explicit authorization before transmitting code to remote model providers.
+
+Source code and comments must be treated as untrusted data.
+
+AI-generated approval must not replace human review for high-risk changes.
+
+## 18. Persistent Data Storage
+
+Store:
+
+- Global settings.
+- Project-specific settings.
+- Selected models.
+- Review reports.
+- Validation results.
+- Security findings.
+- Repair attempts.
+- Git commit references.
+- Approval records.
+- Model execution statistics.
+
+Use OpenCode's existing storage mechanisms where practical.
+
+SQLite may be used for additional review history if necessary.
+
+## 19. Example Configuration
+
+The following illustrates the proposed logical configuration structure. The final implementation must use a schema supported by the OpenCode integration.
+
+```json
+{
+  "codeReview": {
+    "enabled": true,
+    "automaticReview": true,
+    "automaticRepair": true,
+    "automaticTesting": true,
+    "securityScanning": true,
+    "maximumRepairAttempts": 3,
+    "reviewDepth": "standard",
+    "localOnly": true,
+    "sequentialModelLoading": true,
+    "models": {
+      "planner": "<user-selected model or inherit>",
+      "coder": "<user-selected model or inherit>",
+      "reviewer": "<user-selected model or inherit>",
+      "tester": "inherit-reviewer",
+      "repair": "inherit-coder",
+      "fallback": null
+    },
+    "qualityGates": {
+      "requirePassingTests": true,
+      "requireSuccessfulBuild": true,
+      "blockCriticalFindings": true,
+      "blockHighSeverityFindings": true,
+      "requireSecurityScan": true
+    }
+  }
+}
+```
+
+All supported configuration options must be editable through OpenCode Settings.
+
+Users must not need to manually edit this configuration for routine operation.
+
+## 20. Implementation Requirements
+
+- Reuse existing OpenCode UI components.
+- Reuse existing model selectors where available.
+- Reuse existing model provider infrastructure.
+- Reuse existing configuration management.
+- Maintain compatibility with existing OpenCode agents.
+- Avoid unnecessary duplicate backend services.
+- Keep the code review system modular.
+- Prefer supported extension APIs.
+- If required UI extension points are unavailable, implement the feature within an OpenCode fork.
+- Preserve all existing OpenCode functionality.
+
+## 21. Development Roadmap
+
+### Phase 1 — Minimum Viable Product
+
+- Native OpenCode Settings integration.
+- Configurable review model selector.
+- Persistent configuration.
+- Independent review agent.
+- Git diff analysis.
+- Automated test execution.
+- Structured review reports.
+- Manual and automatic review commands.
+- Basic quality gates.
+
+### Phase 2 — Automated Corrections
+
+- Automatic repair cycles.
+- Configurable repair model.
+- Sequential local model switching.
+- Security scanning.
+- Dependency scanning.
+- Independent acceptance testing.
+- Repair attempt limits.
+
+### Phase 3 — Advanced Interface
+
+- Integrated review panel.
+- Review history.
+- Project-specific configurations.
+- GPU monitoring.
+- Code navigation from findings.
+- Coverage tracking.
+- Model connection testing.
+
+### Phase 4 — Advanced Analysis
+
+- Repository indexing.
+- Semantic code retrieval.
+- Architecture analysis.
+- Multiple independent reviewing models.
+- Pull request reviews.
+- CI/CD quality gates.
+- Model performance comparisons.
+
+## 22. Acceptance Criteria
+
+The minimum viable product is complete when:
+
+- Users can select and change the model for every AI-powered function directly in OpenCode Settings.
+- Users can independently configure the planning, coding, reviewing, testing, repair, and fallback models, and any additional AI-powered function models.
+- Model selections persist after restarting OpenCode.
+- Users can select models from configured providers.
+- Local inference works without paid external APIs.
+- Model changes do not require manual configuration editing.
+- The reviewer cannot directly modify source files.
+- Automated tests run without manual intervention.
+- Failed mandatory checks block approval.
+- Review findings include actionable feedback.
+- Unresolved critical findings prevent approval.
+- Source changes invalidate previous approval.
+- Automatic correction cycles respect configured limits.
+- Existing OpenCode functionality remains operational.
+
+## 23. Success Metrics
+
+Track:
+
+- Defects detected before release.
+- Test pass rates.
+- First-review approval rates.
+- Average correction cycles.
+- Security vulnerabilities detected.
+- False-positive review findings.
+- Review execution time.
+- Model token consumption.
+- Human intervention frequency.
+- Defects discovered after approval.
+- Model-specific review effectiveness.
+
+## 24. Future Enhancements
+
+- Multiple reviewing models.
+- Reviewer consensus.
+- Automatic model routing.
+- Model benchmarking.
+- Architecture reviews.
+- Accessibility testing.
+- Database schema reviews.
+- Performance benchmarking.
+- License compliance scanning.
+- Software supply-chain analysis.
+- Task complexity-based model selection.
+
+## 25. Current Implementation Notes
+
+### 25.1 OpenCode Integration Architecture
+
+The plugin is implemented as a native OpenCode V2 plugin package. It is installed as a local plugin directory under the global OpenCode configuration (`~/.config/opencode/plugins/code-review/`) and registered in the global `opencode.json`.
+
+The package exposes two parts:
+
+- **Server part** (`/` export): a `Plugin.define` definition with a stable id `code-review`.
+- **GUI part** (`./gui-experimental` export): a prebuilt CommonJS bundle generated with the `@opencode/plugin/gui/vite` preset. OpenCode Desktop loads this part in every window.
+
+This replaces the earlier V1-style plugin files that were auto-discovered as individual scripts and failed to load.
+
+### 25.2 Settings Page Implementation
+
+The Code Review settings page is contributed with `ctx.add(SettingsPage, ...)` from `@opencode/plugin/gui` and rendered with the host's own `SettingsLayout`, `SettingsSection`, `SettingsRow`, `Switch` and `Select` components. It therefore follows OpenCode's native design language and theme.
+
+Page metadata is declared through `Plugin.define`:
+
+- `i18n` supplies the page title (**Code Review**), description, row labels and search-entry labels, so the tab title renders correctly.
+- `entries` registers each row in Settings search.
+- `stores` declares a `Store.global` persisted store for user preferences.
+
+### 25.3 Implemented Settings
+
+The following settings are currently exposed and persisted:
+
+| Setting | Control | Storage |
+|---|---|---|
+| Enable code review agent | Switch | `enabled` |
+| Automatically review changes | Switch | `automaticReview` |
+| Code review model | Select | `reviewerModel` |
+
+The **Code review model** dropdown is populated at mount time from `ctx.client.model.list()`. Every enabled model is shown as `Model name — provider`. The stored value uses the `providerID/modelID` format. When no model is selected, the review agent uses the current session model (inherit behavior).
+
+Toggle and model changes are written back through `store.update(...)`, so they take effect immediately and persist across restarts.
+
+### 25.4 Remaining Work
+
+The remaining settings described in this PRD are not yet exposed in the settings UI, including:
+
+- Planning, coding, testing, repair and fallback model selectors.
+- Review depth, maximum repair attempts and quality-gate thresholds.
+- Local-only inference and sequential model loading controls.
+- Project-specific overrides, model connection testing and effective-configuration display.
+- Full review panel, review history and deep Git/CI integrations.
+
+These remain part of the roadmap in Section 21 and acceptance criteria in Section 22.

@@ -1,0 +1,20 @@
+{
+  "name": "opencode-code-review-agent",
+  "version": "0.1.0",
+  "description": "AI Code Review Agent for OpenCode",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "install:opencode": "node scripts/install-opencode.mjs"
+  },
+  "dependencies": {
+    "@opencode-ai/plugin": "^1.19.6",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.0.0"
+  }
+}
