@@ -1,10 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://opencode.ai/schemas/code-review.json",
   "title": "OpenCode Code Review Settings",
+  "description": "Settings shape for the Code Review plugin engine. Runtime settings are stored by the plugin; this schema is for tooling and project configuration examples.",
   "type": "object",
+  "additionalProperties": false,
   "properties": {
     "codeReview": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "enabled": { "type": "boolean", "default": false },
         "automaticReview": { "type": "boolean", "default": false },
@@ -12,23 +16,28 @@
         "automaticTesting": { "type": "boolean", "default": true },
         "securityScanning": { "type": "boolean", "default": true },
         "maximumRepairAttempts": { "type": "integer", "minimum": 0, "maximum": 10, "default": 3 },
-        "reviewDepth": { "type": "string", "enum": ["quick","standard","deep","security","full project"], "default": "standard" },
+        "reviewDepth": {
+          "type": "string",
+          "enum": ["quick", "standard", "deep", "security", "full project"],
+          "default": "standard"
+        },
         "localOnly": { "type": "boolean", "default": true },
         "sequentialModelLoading": { "type": "boolean", "default": true },
         "models": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
-            "planner": { "type": ["string","null"] },
-            "coder": { "type": ["string","null"] },
-            "reviewer": { "type": ["string","null"] },
-            "tester": { "type": ["string","null"] },
-            "repair": { "type": ["string","null"] },
-            "fallback": { "type": ["string","null"] }
-          },
-          "additionalProperties": false
+            "planner": { "type": ["string", "null"] },
+            "coder": { "type": ["string", "null"] },
+            "reviewer": { "type": ["string", "null"] },
+            "tester": { "type": ["string", "null"] },
+            "repair": { "type": ["string", "null"] },
+            "fallback": { "type": ["string", "null"] }
+          }
         },
         "qualityGates": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "requirePassingTests": { "type": "boolean", "default": true },
             "requireSuccessfulBuild": { "type": "boolean", "default": true },

@@ -1,29 +1,71 @@
 import { CodeReviewSettings } from './settings.js';
 import { CodeReviewAgent } from './reviewAgent.js';
 import { ValidationEngine } from './validationEngine.js';
-import { evaluateGates } from './qualityGates.js';
-import { scanForSecrets } from './secretScanner.js';
+import { GateEvaluation, evaluateGates } from './qualityGates.js';
+import { redactSecretValues, scanForSecrets } from './secretScanner.js';
+import { ModelProvider } from './modelProvider.js';
+import { isBlockingFinding } from './severity.js';
+import { ReviewReport, ValidationResult } from './types.js';
+
+export interface ReviewCycleResult {
+  validation: ValidationResult[];
+  report: ReviewReport;
+  blocked: boolean;
+  reasons: string[];
+  gate: GateEvaluation;
+}
 
 export class WorkflowOrchestrator {
-  private reviewAgent: CodeReviewAgent;
-  private validator: ValidationEngine;
+  private readonly reviewAgent: CodeReviewAgent;
+  private readonly validator = new ValidationEngine();
 
-  constructor(private settings: CodeReviewSettings) {
-    this.reviewAgent = new CodeReviewAgent(settings);
-    this.validator = new ValidationEngine();
+  constructor(
+    private readonly settings: CodeReviewSettings,
+    provider: ModelProvider,
+  ) {
+    this.reviewAgent = new CodeReviewAgent(provider, settings);
   }
 
-  async runReviewCycle(projectRoot: string, diff: string): Promise<any> {
-    const validation = await this.validator.runTests(projectRoot);
-    const model = this.settings.models.reviewer ?? 'default';
-    const report = await this.reviewAgent.review(diff, '', model);
-    report.findings.push(...scanForSecrets(diff));
-    if (report.findings.some(f => f.severity === 'Critical' || f.severity === 'High')) {
+  async runReviewCycle(
+    projectRoot: string,
+    diff: string,
+    modelRef: string,
+    signal?: AbortSignal,
+    context = '',
+  ): Promise<ReviewCycleResult> {
+    const validation = await this.validator.runAll(projectRoot, this.settings);
+
+    // Scan first, then redact, so a credential is never sent to the model.
+    const secretFindings = scanForSecrets(diff);
+    const safeDiff = redactSecretValues(diff);
+
+    // The built-in scanner always runs. Record it as a real check so the
+    // security gate is meaningful and never appears "unconfigured" when the
+    // project has no external scanner.
+    validation.push({
+      passed: secretFindings.length === 0,
+      tool: 'secret-scan',
+      configured: true,
+      output:
+        secretFindings.length === 0
+          ? 'No credential-like values found on added lines'
+          : `${secretFindings.length} credential-like value(s) found on added lines (values redacted)`,
+    });
+
+    const report = await this.reviewAgent.review(safeDiff, context, modelRef, signal);
+    report.findings.push(...secretFindings);
+    report.securityFindings = secretFindings;
+    report.testResults = validation;
+
+    if (report.findings.some(isBlockingFinding)) {
       report.verdict = 'CHANGES REQUIRED';
     }
-    const validationConfigured = validation.some(v => !v.output.startsWith('No supported test command detected'));
-    const validationPassed = validation.every(v => v.passed);
-    const gates = evaluateGates(report, validationPassed, this.settings, validationConfigured);
-    return { validation, report, blocked: !gates.approved, reasons: gates.reasons };
+
+    const gate = evaluateGates(report, validation, this.settings);
+    if (!gate.approved && report.verdict === 'APPROVED') {
+      report.verdict = 'VALIDATION FAILED';
+    }
+
+    return { validation, report, blocked: !gate.approved, reasons: gate.reasons, gate };
   }
 }

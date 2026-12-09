@@ -391,19 +391,24 @@ Subsequent source changes must invalidate the previous approval.
 
 ## 11. OpenCode Commands
 
+Commands are registered by the plugin's server part and use the same saved settings as the settings page.
+
+Implemented in the current V2 build:
+
 | Command | Function |
 |---|---|
-| `/review` | Review current changes |
-| `/review-full` | Review the entire project |
-| `/review-security` | Perform a security review |
-| `/review-performance` | Review performance |
-| `/review-fix` | Correct identified defects |
-| `/validate` | Run automated validation |
-| `/review-status` | Display review status |
-| `/review-report` | Generate review report |
-| `/review-settings` | Open code review settings where supported |
+| `/review` | Review current working-tree changes |
+| `/review-full` | Review a full-project source snapshot |
+| `/review-security` | Perform a security-focused review |
+| `/validate` | Run detected validation and security checks without calling a model |
+| `/review-status` | Show the effective settings and `git status` |
+| `/review-settings` | Point to the Code Review settings page |
 
-Commands and graphical controls must use the same saved configuration.
+Roadmap commands that require an automated repair/agent workflow are not implemented yet:
+
+- `/review-fix` — correct identified defects.
+- `/review-performance` — performance-only review.
+- `/review-report` — generate a report file through a model command.
 
 ## 12. Model Provider Support
 
@@ -719,47 +724,86 @@ Track:
 
 ### 25.1 OpenCode Integration Architecture
 
-The plugin is implemented as a native OpenCode V2 plugin package. It is installed as a local plugin directory under the global OpenCode configuration (`~/.config/opencode/plugins/code-review/`) and registered in the global `opencode.json`.
+The plugin is a native OpenCode V2 package. It is installed as a local plugin directory under the global OpenCode configuration (`~/.config/opencode/plugins/code-review/`) and registered in `opencode.json` as a directory path (not as V1 script files).
 
 The package exposes two parts:
 
-- **Server part** (`/` export): a `Plugin.define` definition with a stable id `code-review`.
-- **GUI part** (`./gui-experimental` export): a prebuilt CommonJS bundle generated with the `@opencode/plugin/gui/vite` preset. OpenCode Desktop loads this part in every window.
+- **Server part** (`/` export): `Plugin.define` with the stable id `code-review`. It owns settings persistence, model resolution, the review engine, RPC methods, commands and automatic review.
+- **GUI part** (`./gui-experimental` export): a prebuilt CommonJS bundle generated with the `@opencode/plugin/gui/vite` preset. OpenCode Desktop loads it in every window.
 
-This replaces the earlier V1-style plugin files that were auto-discovered as individual scripts and failed to load.
+The server and GUI share `src/contract.ts`, an `Rpc.define` contract. The GUI calls it through `ctx.client.rpc(CodeReviewRpc)`; the server registers it with `ctx.rpc.register`. This keeps settings and one-off review actions in sync without duplicating the engine in the window process.
+
+Settings are persisted with the server's `ctx.storage` API. The GUI also declares a `Store.global` cache, but the RPC/storage value is authoritative. On first load after upgrading from the old GUI-only store, the window pushes its local value to the server once.
 
 ### 25.2 Settings Page Implementation
 
-The Code Review settings page is contributed with `ctx.add(SettingsPage, ...)` from `@opencode/plugin/gui` and rendered with the host's own `SettingsLayout`, `SettingsSection`, `SettingsRow`, `Switch` and `Select` components. It therefore follows OpenCode's native design language and theme.
+The Code Review settings page is contributed with `ctx.add(SettingsPage, ...)` from `@opencode/plugin/gui` and rendered with the host's own `SettingsLayout`, `SettingsSection`, `SettingsRow`, `Switch`, `Select`, `Button` and `Markdown` components, so it follows OpenCode's theme and design language.
 
 Page metadata is declared through `Plugin.define`:
 
-- `i18n` supplies the page title (**Code Review**), description, row labels and search-entry labels, so the tab title renders correctly.
+- `i18n` supplies the page title (**Code Review**), description, row labels, descriptions and search-entry labels.
 - `entries` registers each row in Settings search.
-- `stores` declares a `Store.global` persisted store for user preferences.
+- `stores` declares the `Store.global` cache for preferences.
+
+The page loads preferences and the model list on mount, shows loading/saving/error states, disables controls until the server value has loaded, and offers a retry button when loading fails. Every change is written to the server through the RPC `setPrefs` method. Invalid or unavailable models are shown as an explicit "Unavailable model" choice instead of being silently replaced.
 
 ### 25.3 Implemented Settings
 
-The following settings are currently exposed and persisted:
-
-| Setting | Control | Storage |
+| Setting | Control | Effect |
 |---|---|---|
-| Enable code review agent | Switch | `enabled` |
-| Automatically review changes | Switch | `automaticReview` |
-| Code review model | Select | `reviewerModel` |
+| Enable Code Review | Switch | Allows reviews, commands and automatic review |
+| Auto-review changes | Switch | Reviews once per distinct diff when a session becomes idle |
+| Run tests automatically | Switch | Runs the detected project test command during validation |
+| Run security checks | Switch | Runs available external scanners; the built-in secret scan always runs |
+| Code review model | Select | Model in `providerID/modelID` form; empty choice inherits the OpenCode default |
+| Local-only inference | Switch | Rejects providers that are not known local providers |
+| Review depth | Select | Quick, standard, deep, security or full project |
+| Require passing tests | Switch | Quality gate |
+| Require successful build | Switch | Quality gate |
+| Block critical findings | Switch | Quality gate |
+| Block high severity findings | Switch | Quality gate |
+| Require security scan | Switch | Quality gate |
 
-The **Code review model** dropdown is populated at mount time from `ctx.client.model.list()`. Every enabled model is shown as `Model name — provider`. The stored value uses the `providerID/modelID` format. When no model is selected, the review agent uses the current session model (inherit behavior).
+The model dropdown is populated from `ctx.client.model.list()`. Disabled models are hidden. A stored model that is no longer available is shown explicitly so the user can replace it. The server validates the selected model against `ctx.model.list()` before every review and reports an actionable error when it is missing or disabled.
 
-Toggle and model changes are written back through `store.update(...)`, so they take effect immediately and persist across restarts.
+### 25.4 Review Engine
 
-### 25.4 Remaining Work
+A review cycle:
 
-The remaining settings described in this PRD are not yet exposed in the settings UI, including:
+1. Loads the saved preferences and resolves the model, including local-only enforcement.
+2. Detects and runs validation: package test/build scripts, ESLint or Ruff, TypeScript or mypy, and gitleaks/trivy when configured. Missing commands are reported as `configured: false`, not as passes.
+3. Scans added diff lines for credentials and redacts credential values before building the prompt.
+4. Calls `ctx.experimental.generate.text({ prompt, model })` through an adapter with a timeout and abort support. There is no stubbed or simulated model call.
+5. Parses structured model output defensively. Severity is case-insensitive; unknown severity maps to High; malformed output withholds approval.
+6. Evaluates quality gates. A required check that is missing or unconfigured blocks approval. The built-in secret scan counts as a configured security check, and any configured external scanner failure also blocks.
+7. Renders Markdown, JSON and SARIF 2.1.0 output. Secrets and control characters are removed, and Markdown/HTML is escaped.
 
-- Planning, coding, testing, repair and fallback model selectors.
-- Review depth, maximum repair attempts and quality-gate thresholds.
-- Local-only inference and sequential model loading controls.
-- Project-specific overrides, model connection testing and effective-configuration display.
-- Full review panel, review history and deep Git/CI integrations.
+Working-tree review uses `git diff HEAD`, so staged and unstaged tracked changes are included, plus synthetic diffs for untracked text files. Repositories with no commits are supported. Full-project review builds a size-limited source snapshot, prioritises source files, skips lockfiles/binaries/minified assets and reports omitted files.
+
+Automatic review subscribes to session idle events, guards against re-reviewing the same diff and posts results with `ctx.session.synthetic`. It is disabled by default.
+
+### 25.5 Installation and Verification
+
+`scripts/install-opencode.mjs`:
+
+- builds the server and GUI bundles;
+- copies the package into the plugin directory and replaces generated `src`/`dist` directories;
+- installs runtime dependencies when missing;
+- merges the plugin directory into `opencode.json` without overwriting unrelated plugins;
+- refuses to modify invalid JSON;
+- writes atomically and keeps a backup;
+- moves legacy V1 command files into `commands/.code-review-v1-backup/`.
+
+`verify-install.sh` checks the package exports, both bundles, server importability, plugin registration and recent load errors. The test suite (`node:test` via `tsx --test`) covers settings merging, quality gates, secret detection/redaction, review parsing, git diffs, validation command execution, report rendering, the RPC contract and installer config merging.
+
+### 25.6 Remaining Work
+
+Still on the roadmap:
+
+- Automated repair and the planner/coder/tester/repair/fallback model routing.
+- Project-specific overrides, effective-configuration display and model connection testing.
+- Review history, a dedicated review panel and deeper Git/CI integrations.
+- Additional scanners listed in Section 8 (Semgrep, Bandit, pip-audit, npm audit, SonarQube).
+- `/review-fix`, `/review-performance` and model-generated report files.
 
 These remain part of the roadmap in Section 21 and acceptance criteria in Section 22.

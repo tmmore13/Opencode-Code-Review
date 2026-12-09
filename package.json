@@ -1,20 +1,40 @@
 {
-  "name": "opencode-code-review-agent",
-  "version": "0.1.0",
-  "description": "AI Code Review Agent for OpenCode",
+  "name": "opencode-code-review",
+  "version": "2.0.0",
+  "description": "AI-powered code review for OpenCode with deterministic validation, secret detection and quality gates",
   "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./dist/index.js",
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "src",
+    "dist",
+    "config",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "dev": "tsx src/index.ts",
-    "build": "tsc",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "verify": "npm run typecheck && npm test",
     "install:opencode": "node scripts/install-opencode.mjs"
   },
   "dependencies": {
-    "@opencode-ai/plugin": "^1.19.6",
-    "react": "^18.3.1"
+    "@opencode/plugin": "^2.4.6",
+    "effect": "4.1.0",
+    "solid-js": "^1.9.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@opencode/client": "^2.4.6",
+    "@types/node": "^22.10.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.0.0"
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0",
+    "vite-plugin-solid": "^2.11.0"
   }
 }
