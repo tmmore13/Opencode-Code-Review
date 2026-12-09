@@ -26,9 +26,12 @@ From this repository:
 
 ```bash
 npm install
+npm run migrate   # remove legacy V1 files if present
 npm run build
 npm run install:opencode
 ```
+
+If you cloned an older version with `src/gui-experimental.ts` importing `@opencode-ai/plugin/gui`, run `npm run migrate` first. The script removes V1 files that cause `Cannot find module '@opencode-ai/plugin/gui'`. The new package uses `@opencode/plugin` V2.
 
 The installer:
 
