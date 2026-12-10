@@ -87,18 +87,31 @@ test('prompt contains depth instructions and the untrusted-input warning', async
   assert.match(prompt, /DIFF:/);
 });
 
-test('provider timeout is reported with an actionable model error', async () => {
+test('provider waits for slow responses instead of timing out', async () => {
+  const { OpenCodeProviderAdapter } = await import('../src/modelProvider.js');
+  const adapter = new OpenCodeProviderAdapter(async () => {
+    return await new Promise<string>(resolve => setTimeout(() => resolve('completed'), 100));
+  });
+
+  assert.equal(await adapter.call('ollama/qwen', 'prompt'), 'completed');
+});
+
+test('provider still supports cooperative cancellation', async () => {
   const { OpenCodeProviderAdapter, ModelProviderError } = await import('../src/modelProvider.js');
   const adapter = new OpenCodeProviderAdapter(async ({ signal }: GenerateTextInput) => {
     return await new Promise<string>((_resolve, reject) => {
       signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
     });
-  }, 20);
+  });
+  const controller = new AbortController();
+  const pending = adapter.call('ollama/qwen', 'prompt', controller.signal);
+  controller.abort(new Error('cancelled by test'));
+
   await assert.rejects(
-    adapter.call('ollama/qwen', 'prompt'),
+    pending,
     (error: unknown) =>
       error instanceof ModelProviderError &&
-      /timed out after/i.test(error.message) &&
+      /cancelled by test/.test(error.message) &&
       /ollama\/qwen/.test(error.message),
   );
 });

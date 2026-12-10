@@ -12,7 +12,6 @@ import { toJSON, toMarkdown, toSARIF, toValidationMarkdown } from './reviewRepor
 import { redactSecretValues, scanForSecrets } from './secretScanner.js';
 
 const STORAGE_KEY = 'prefs';
-const PROVIDER_TIMEOUT_MS = 300_000;
 
 function decodePrefs(value: unknown): Prefs | null {
   if (value === undefined) return null;
@@ -130,7 +129,7 @@ export default Plugin.define({
           { signal },
         );
         return result.text;
-      }, PROVIDER_TIMEOUT_MS);
+      });
 
       const orchestrator = new WorkflowOrchestrator(effective, provider);
       const result = await orchestrator.runReviewCycle(projectRoot, diff, modelRef, abort.signal, context);

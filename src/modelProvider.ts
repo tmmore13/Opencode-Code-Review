@@ -54,15 +54,13 @@ export function isLocalModelRef(ref: string): boolean {
 }
 
 /**
- * Calls a model through the OpenCode client and adds a timeout plus cooperative
- * cancellation. The error message is actionable and never includes the prompt
- * or any source content.
+ * Calls a model through the OpenCode client and propagates cooperative
+ * cancellation. There is deliberately no response timeout: a local model may
+ * need to load before it can answer. The error message is actionable and never
+ * includes the prompt or any source content.
  */
 export class OpenCodeProviderAdapter implements ModelProvider {
-  constructor(
-    private readonly generate: GenerateText,
-    private readonly timeoutMs = 120_000,
-  ) {}
+  constructor(private readonly generate: GenerateText) {}
 
   async call(modelRef: string, prompt: string, signal?: AbortSignal): Promise<string> {
     const model = parseModelRef(modelRef);
@@ -70,10 +68,6 @@ export class OpenCodeProviderAdapter implements ModelProvider {
     const abortFromParent = () => controller.abort(signal?.reason);
     if (signal?.aborted) abortFromParent();
     signal?.addEventListener('abort', abortFromParent, { once: true });
-    const timer = setTimeout(
-      () => controller.abort(new Error(`timed out after ${Math.round(this.timeoutMs / 1000)}s`)),
-      this.timeoutMs,
-    );
 
     try {
       return await this.generate({ model, prompt, signal: controller.signal });
@@ -83,7 +77,6 @@ export class OpenCodeProviderAdapter implements ModelProvider {
         `Model ${modelRef} call failed: ${reason}. Check that the provider is configured and available in OpenCode.`,
       );
     } finally {
-      clearTimeout(timer);
       signal?.removeEventListener('abort', abortFromParent);
     }
   }

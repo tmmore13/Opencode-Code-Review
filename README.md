@@ -115,7 +115,7 @@ npm run build       # clean dist, compile server, bundle GUI
 - `src/contract.ts` — shared RPC contract between GUI and server.
 - `src/prefs.ts` — flat GUI/RPC preferences and conversion to engine settings.
 - `src/settings.ts` — settings types, defaults and defensive merge.
-- `src/modelProvider.ts` — model reference parsing, timeout and host adapter.
+- `src/modelProvider.ts` — model reference parsing, cooperative cancellation and host adapter.
 - `src/gitIntegration.ts` — diffs, full-project snapshots and status.
 - `src/validationEngine.ts` — project validation command detection and execution.
 - `src/secretScanner.ts` — credential detection and redaction.
