@@ -28,6 +28,7 @@ export default Plugin.define({
       'entry.automaticTesting': 'Run tests automatically',
       'entry.securityScanning': 'Run security checks',
       'entry.reviewerModel': 'Code review model',
+      'entry.reviewerModelCustom': 'Custom model reference',
       'entry.reviewDepth': 'Review depth',
       'entry.localOnly': 'Local-only inference',
       'settings.general': 'General',
@@ -46,6 +47,10 @@ export default Plugin.define({
         'Model used for reviews. Leave on the default to use the current OpenCode default model.',
       'settings.model.inherit': 'OpenCode default model',
       'settings.model.unavailable': 'Unavailable model',
+      'settings.model.custom': 'Custom model reference',
+      'settings.model.custom.description':
+        'Enter providerID/modelID to use a model that OpenCode does not list. Leave empty to inherit the default model.',
+      'settings.model.custom.placeholder': 'providerID/modelID',
       'settings.localOnly': 'Local-only inference',
       'settings.localOnly.description': 'Refuse to send code to cloud providers.',
       'settings.review.section': 'Review',
@@ -81,6 +86,7 @@ export default Plugin.define({
     const rpc = () => ctx.client.rpc(CodeReviewRpc);
 
     const [models, setModels] = createSignal<Array<{ value: string; label: string }>>([]);
+    const [modelDraft, setModelDraft] = createSignal('');
     const [ready, setReady] = createSignal(false);
     const [saving, setSaving] = createSignal(false);
     const [error, setError] = createSignal<string>();
@@ -98,6 +104,7 @@ export default Plugin.define({
         await rpc().setPrefs({ prefs: next });
       } catch (err) {
         store.set(previous);
+        setModelDraft(previous.reviewerModel ?? '');
         setError(`Could not save settings: ${describeError(err)}`);
       } finally {
         setSaving(false);
@@ -122,6 +129,7 @@ export default Plugin.define({
           // local value to the server so both sides agree.
           await rpc().setPrefs({ prefs: store.value });
         }
+        setModelDraft(store.value.reviewerModel ?? '');
         setReady(true);
         void loadModels();
       } catch (err) {
@@ -257,12 +265,35 @@ export default Plugin.define({
                 options={[{ value: '', label: ctx.t('settings.model.inherit') }, ...models()]}
                 value={store.value.reviewerModel ?? ''}
                 disabled={!ready()}
-                onChange={(value: string) =>
+                onChange={(value: string) => {
                   update(draft => {
                     if (value) draft.reviewerModel = value;
                     else delete draft.reviewerModel;
-                  })
-                }
+                  });
+                  setModelDraft(value);
+                }}
+              />
+            </ui.SettingsRow>
+            <ui.SettingsRow
+              id="reviewerModelCustom"
+              title={ctx.t('settings.model.custom')}
+              description={ctx.t('settings.model.custom.description')}
+            >
+              <ui.TextInput
+                label={ctx.t('settings.model.custom')}
+                placeholder={ctx.t('settings.model.custom.placeholder')}
+                value={modelDraft()}
+                disabled={!ready()}
+                onInput={(value: string) => setModelDraft(value)}
+                onSubmit={(value: string) => {
+                  const next = value.trim();
+                  update(draft => {
+                    if (next) draft.reviewerModel = next;
+                    else delete draft.reviewerModel;
+                  });
+                  setModelDraft(next);
+                  void loadModels();
+                }}
               />
             </ui.SettingsRow>
             <ui.SettingsRow
@@ -404,6 +435,7 @@ export default Plugin.define({
           { id: 'automaticTesting', title: ctx.t('entry.automaticTesting') },
           { id: 'securityScanning', title: ctx.t('entry.securityScanning') },
           { id: 'reviewerModel', title: ctx.t('entry.reviewerModel') },
+          { id: 'reviewerModelCustom', title: ctx.t('entry.reviewerModelCustom') },
           { id: 'reviewDepth', title: ctx.t('entry.reviewDepth') },
           { id: 'localOnly', title: ctx.t('entry.localOnly') },
         ];

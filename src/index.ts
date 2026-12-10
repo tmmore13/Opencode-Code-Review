@@ -61,7 +61,6 @@ export default Plugin.define({
 
     const resolveModel = async (settings: ReturnType<typeof prefsToSettings>): Promise<string> => {
       let ref = settings.models.reviewer?.trim() || null;
-      const explicit = Boolean(ref);
       if (!ref) {
         const fallback = await ctx.model.default();
         if (!fallback.data) {
@@ -83,25 +82,12 @@ export default Plugin.define({
         );
       }
 
-      if (explicit) {
-        const response = await ctx.model.list();
-        const match = response.data.find(
-          model =>
-            String(model.providerID) === parsed.providerID && String(model.modelID) === parsed.modelID,
-        );
-        if (!match) {
-          throw new Error(
-            `Model "${formatModelRef(parsed)}" is not available in OpenCode. ` +
-              'Refresh the model list or choose another model in Settings > Code Review.',
-          );
-        }
-        if (match.enabled === false) {
-          throw new Error(
-            `Model "${formatModelRef(parsed)}" is disabled. Enable it in OpenCode model settings or choose another model.`,
-          );
-        }
-      }
-
+      // Do not require the selected model to appear in OpenCode's model
+      // catalog. Local providers can serve models that were loaded after
+      // OpenCode started, and OpenAI-compatible endpoints may expose models
+      // that are not declared under `providers` in opencode.json. The model
+      // call below is the source of truth and reports a concrete error if the
+      // provider cannot serve the model.
       return formatModelRef(parsed);
     };
 

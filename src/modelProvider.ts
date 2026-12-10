@@ -35,7 +35,7 @@ export function parseModelRef(ref: string): ModelRef {
   const index = value.indexOf('/');
   if (index <= 0 || index === value.length - 1) {
     throw new ModelProviderError(
-      `Invalid model reference "${ref}". Expected "providerID/modelID", for example "openai/gpt-4o-mini".`,
+      `Invalid model reference "${ref}". Expected "providerID/modelID".`,
     );
   }
   return { providerID: value.slice(0, index), modelID: value.slice(index + 1) };
