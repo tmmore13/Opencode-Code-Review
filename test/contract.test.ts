@@ -26,6 +26,10 @@ test('the RPC contract exposes every method used by the GUI and commands', () =>
   ]);
 });
 
+test('the RPC contract exposes review progress events', () => {
+  assert.deepEqual(Object.keys(CodeReviewRpc.events), ['progress']);
+});
+
 test('the shared prefs schema accepts the defaults', () => {
   const decoded = Schema.decodeUnknownSync(PrefsSchema)(defaultPrefs);
   assert.equal(decoded.requirePassingTests, true);

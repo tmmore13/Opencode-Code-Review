@@ -76,7 +76,7 @@ If a gate is enabled but its check cannot be detected, the gate fails. Disable t
 
 ## Commands
 
-Commands are registered by the plugin's server part and use the same saved settings.
+Commands are registered by the plugin's server part and use the same saved settings. Review commands post an immediate **Code review initiated** response and show a live progress bar at the bottom of the OpenCode window while validation and model review run.
 
 | Command | Function |
 |---|---|

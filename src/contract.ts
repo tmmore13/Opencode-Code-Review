@@ -32,6 +32,18 @@ const ReviewInput = Schema.Struct({
   full: Schema.optional(Schema.Boolean),
 });
 
+const ReviewProgress = Schema.Struct({
+  sessionID: Schema.String,
+  runID: Schema.String,
+  status: Schema.Literals(['running', 'done', 'error']),
+  /** Completion percentage from 0 to 100. */
+  percent: Schema.Number,
+  /** Short stage name, for example "Reviewing changes". */
+  stage: Schema.String,
+  /** Optional extra detail shown beside the progress bar. */
+  detail: Schema.optional(Schema.String),
+});
+
 /**
  * The bridge between the GUI and the server part of the plugin. The GUI writes
  * preferences here; the server persists them and uses them for every review.
@@ -61,8 +73,11 @@ export const CodeReviewRpc = Rpc.define({
       output: Schema.toStandardSchemaV1(Schema.Struct({ text: Schema.String })),
     },
   },
-  events: {},
+  events: {
+    progress: { schema: Schema.toStandardSchemaV1(ReviewProgress) },
+  },
 });
 
 export type ReviewOutput = typeof ReviewOutput.Type;
 export type ValidationOutput = typeof ValidationOutput.Type;
+export type ReviewProgressEvent = typeof ReviewProgress.Type;

@@ -1,6 +1,6 @@
-import { createSignal, onMount } from 'solid-js';
-import { Plugin, SettingsPage, Store } from '@opencode/plugin/gui';
-import { CodeReviewRpc } from './contract.js';
+import { createSignal, onCleanup, onMount } from 'solid-js';
+import { Plugin, SettingsPage, Slot, Store } from '@opencode/plugin/gui';
+import { CodeReviewRpc, type ReviewProgressEvent } from './contract.js';
 import { PrefsSchema, defaultPrefs, type Prefs } from './prefs.js';
 import { REVIEW_DEPTHS, type ReviewDepth } from './settings.js';
 
@@ -85,8 +85,21 @@ export default Plugin.define({
     const [ready, setReady] = createSignal(false);
     const [saving, setSaving] = createSignal(false);
     const [error, setError] = createSignal<string>();
+    const [progress, setProgress] = createSignal<ReviewProgressEvent>();
+    let progressTimer: ReturnType<typeof setTimeout> | undefined;
 
     const describeError = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+    const showProgress = (event: ReviewProgressEvent) => {
+      if (progressTimer) clearTimeout(progressTimer);
+      setProgress(event);
+      if (event.status !== 'running') {
+        progressTimer = setTimeout(
+          () => setProgress(undefined),
+          event.status === 'error' ? 8000 : 2500,
+        );
+      }
+    };
 
     const save = async (next: Prefs) => {
       const previous = store.value;
@@ -156,6 +169,23 @@ export default Plugin.define({
     onMount(() => {
       void load();
       void loadModels();
+    });
+
+    onMount(() => {
+      const controller = new AbortController();
+      void (async () => {
+        try {
+          for await (const event of rpc().events.subscribe('progress', { signal: controller.signal })) {
+            showProgress(event.data);
+          }
+        } catch {
+          // Progress events are best-effort; command results still arrive in the session.
+        }
+      })();
+      onCleanup(() => {
+        controller.abort();
+        if (progressTimer) clearTimeout(progressTimer);
+      });
     });
 
     const depthOptions = REVIEW_DEPTHS.map(depth => ({
@@ -401,6 +431,20 @@ export default Plugin.define({
         ];
       },
       render: () => <CodeReviewSettings />,
+    });
+
+    const progressText = () => {
+      const event = progress();
+      if (!event) return '';
+      const filled = Math.max(0, Math.min(10, Math.round(event.percent / 10)));
+      const bar = `${'█'.repeat(filled)}${'░'.repeat(10 - filled)}`;
+      const detail = event.detail ? ` · ${event.detail}` : '';
+      return `**Code review — ${event.stage}** \`${bar}\` ${Math.round(event.percent)}%${detail}`;
+    };
+
+    ctx.add(Slot, {
+      at: 'window.bottom',
+      render: () => <ui.Markdown text={progressText()} />,
     });
   },
 });

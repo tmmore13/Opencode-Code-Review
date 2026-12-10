@@ -15,6 +15,14 @@ export interface ReviewCycleResult {
   gate: GateEvaluation;
 }
 
+export interface ReviewProgressUpdate {
+  percent: number;
+  stage: string;
+  detail?: string;
+}
+
+export type ReviewProgressCallback = (update: ReviewProgressUpdate) => void;
+
 export class WorkflowOrchestrator {
   private readonly reviewAgent: CodeReviewAgent;
   private readonly validator = new ValidationEngine();
@@ -32,7 +40,9 @@ export class WorkflowOrchestrator {
     modelRef: string,
     signal?: AbortSignal,
     context = '',
+    onProgress?: ReviewProgressCallback,
   ): Promise<ReviewCycleResult> {
+    onProgress?.({ percent: 25, stage: 'Running validation', detail: 'Tests, build, lint, type-check and security checks' });
     const validation = await this.validator.runAll(projectRoot, this.settings);
 
     // Scan first, then redact, so a credential is never sent to the model.
@@ -52,6 +62,7 @@ export class WorkflowOrchestrator {
           : `${secretFindings.length} credential-like value(s) found on added lines (values redacted)`,
     });
 
+    onProgress?.({ percent: 55, stage: 'Reviewing changes', detail: `Sending the diff to ${modelRef}` });
     const report = await this.reviewAgent.review(safeDiff, context, modelRef, signal);
     report.findings.push(...secretFindings);
     report.securityFindings = secretFindings;
@@ -61,6 +72,7 @@ export class WorkflowOrchestrator {
       report.verdict = 'CHANGES REQUIRED';
     }
 
+    onProgress?.({ percent: 90, stage: 'Evaluating quality gates' });
     const gate = evaluateGates(report, validation, this.settings);
     if (!gate.approved && report.verdict === 'APPROVED') {
       report.verdict = 'VALIDATION FAILED';

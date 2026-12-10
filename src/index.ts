@@ -5,7 +5,7 @@ import { CodeReviewRpc } from './contract.js';
 import { PrefsSchema, defaultPrefs, prefsToSettings, settingsToPrefs, type Prefs } from './prefs.js';
 import { isLocalProvider, mergeSettings, type ReviewDepth } from './settings.js';
 import { OpenCodeProviderAdapter, formatModelRef, parseModelRef } from './modelProvider.js';
-import { WorkflowOrchestrator } from './workflowOrchestrator.js';
+import { WorkflowOrchestrator, type ReviewProgressCallback } from './workflowOrchestrator.js';
 import { ValidationEngine } from './validationEngine.js';
 import { getCommitHash, getDiff, getFullProjectDiff, getStatus } from './gitIntegration.js';
 import { toJSON, toMarkdown, toSARIF, toValidationMarkdown } from './reviewReport.js';
@@ -90,18 +90,23 @@ export default Plugin.define({
       return formatModelRef(parsed);
     };
 
-    const runReview = async (input: {
-      diff?: string;
-      projectRoot?: string;
-      depth?: ReviewDepth;
-      full?: boolean;
-    }) => {
+    const runReview = async (
+      input: {
+        diff?: string;
+        projectRoot?: string;
+        depth?: ReviewDepth;
+        full?: boolean;
+      },
+      onProgress?: ReviewProgressCallback,
+    ) => {
+      onProgress?.({ percent: 5, stage: 'Reading settings' });
       const prefs = (await readPrefs()) ?? defaultPrefs;
       const settings = prefsToSettings(prefs);
       if (!settings.enabled) {
         throw new Error('Code Review is disabled. Enable it in Settings > Code Review.');
       }
 
+      onProgress?.({ percent: 10, stage: 'Collecting changes' });
       const projectRoot = input.projectRoot ?? ctx.location.directory;
       let diff: string;
       let context = '';
@@ -121,6 +126,7 @@ export default Plugin.define({
         ...settings,
         reviewDepth: input.depth ?? (input.full ? ('full project' as const) : settings.reviewDepth),
       };
+      onProgress?.({ percent: 15, stage: 'Resolving model' });
       const modelRef = await resolveModel(effective);
 
       const provider = new OpenCodeProviderAdapter(async ({ model, prompt, signal }) => {
@@ -132,8 +138,16 @@ export default Plugin.define({
       });
 
       const orchestrator = new WorkflowOrchestrator(effective, provider);
-      const result = await orchestrator.runReviewCycle(projectRoot, diff, modelRef, abort.signal, context);
+      const result = await orchestrator.runReviewCycle(
+        projectRoot,
+        diff,
+        modelRef,
+        abort.signal,
+        context,
+        onProgress,
+      );
       result.report.commitHash = getCommitHash(projectRoot);
+      onProgress?.({ percent: 100, stage: 'Review complete' });
 
       return {
         markdown: toMarkdown(result.report),
@@ -221,12 +235,67 @@ export default Plugin.define({
       }
     };
 
-    const runCommand = async (sessionID: string, action: () => Promise<string>) => {
+    const runCommand = async (
+      sessionID: string,
+      action: () => Promise<string>,
+      options?: { started?: string },
+    ) => {
+      if (options?.started) await respond(sessionID, options.started);
       try {
         await respond(sessionID, await action());
       } catch (error) {
         await respond(sessionID, `**Code Review could not complete:** ${errorMessage(error)}`);
       }
+    };
+
+    const runReviewCommand = (
+      sessionID: string,
+      input: { depth?: ReviewDepth; full?: boolean },
+    ) => {
+      const runID = `review-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const emit = async (
+        status: 'running' | 'done' | 'error',
+        percent: number,
+        stage: string,
+        detail?: string,
+      ) => {
+        try {
+          await rpcRegistration.events.emit('progress', {
+            sessionID,
+            runID,
+            status,
+            percent,
+            stage,
+            ...(detail ? { detail } : {}),
+          });
+        } catch {
+          // The progress bar is best-effort; the command result is authoritative.
+        }
+      };
+
+      return runCommand(
+        sessionID,
+        async () => {
+          try {
+            const result = await runReview(input, update => {
+              void emit('running', update.percent, update.stage, update.detail);
+            });
+            await emit('done', 100, 'Review complete');
+            return result.markdown;
+          } catch (error) {
+            await emit('error', 100, 'Review failed', errorMessage(error));
+            throw error;
+          }
+        },
+        {
+          started: [
+            '## Code review initiated',
+            '',
+            'Collecting changes, running validation and asking the selected model to review them.',
+            'A progress bar appears at the bottom of the window until the review finishes.',
+          ].join('\n'),
+        },
+      );
     };
 
     let commandRegistration: Awaited<ReturnType<typeof ctx.command.transform>> | undefined;
@@ -235,20 +304,17 @@ export default Plugin.define({
         editor.add({
           name: 'review',
           description: 'Review current changes with deterministic validation and quality gates',
-          execute: async ({ sessionID }) =>
-            runCommand(sessionID, async () => (await runReview({})).markdown),
+          execute: async ({ sessionID }) => runReviewCommand(sessionID, {}),
         });
         editor.add({
           name: 'review-full',
           description: 'Review every tracked source file in the project',
-          execute: async ({ sessionID }) =>
-            runCommand(sessionID, async () => (await runReview({ full: true })).markdown),
+          execute: async ({ sessionID }) => runReviewCommand(sessionID, { full: true }),
         });
         editor.add({
           name: 'review-security',
           description: 'Run a security-focused review of current changes',
-          execute: async ({ sessionID }) =>
-            runCommand(sessionID, async () => (await runReview({ depth: 'security' })).markdown),
+          execute: async ({ sessionID }) => runReviewCommand(sessionID, { depth: 'security' }),
         });
         editor.add({
           name: 'validate',
