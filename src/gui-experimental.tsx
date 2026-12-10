@@ -68,11 +68,6 @@ export default Plugin.define({
       'settings.gates.security': 'Require security scan',
       'settings.gates.security.description':
         'Block approval when the secret scan or a configured security scanner fails.',
-      'settings.run.section': 'Run a review',
-      'settings.run': 'Review current changes',
-      'settings.run.description': 'Run a review now with the settings above.',
-      'settings.run.button': 'Run review',
-      'settings.run.running': 'Reviewing…',
       'settings.loading': 'Loading settings from OpenCode…',
       'settings.saving': 'Saving…',
       'settings.saved': 'Settings saved.',
@@ -90,8 +85,6 @@ export default Plugin.define({
     const [ready, setReady] = createSignal(false);
     const [saving, setSaving] = createSignal(false);
     const [error, setError] = createSignal<string>();
-    const [running, setRunning] = createSignal(false);
-    const [review, setReview] = createSignal<string>();
 
     const describeError = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -169,20 +162,6 @@ export default Plugin.define({
       value: depth,
       label: DEPTH_LABELS[depth],
     }));
-
-    const runReview = async () => {
-      setRunning(true);
-      setError(undefined);
-      setReview(undefined);
-      try {
-        const result = await rpc().runReview({});
-        setReview(result.markdown);
-      } catch (err) {
-        setError(`Review failed: ${describeError(err)}`);
-      } finally {
-        setRunning(false);
-      }
-    };
 
     function CodeReviewSettings() {
       const footer = () => {
@@ -399,25 +378,6 @@ export default Plugin.define({
             </ui.SettingsRow>
           </ui.SettingsSection>
 
-          <ui.SettingsSection
-            title={ctx.t('settings.run.section')}
-            footer={review() ? <ui.Markdown text={review()!} /> : undefined}
-          >
-            <ui.SettingsRow
-              id="runReview"
-              title={ctx.t('settings.run')}
-              description={ctx.t('settings.run.description')}
-            >
-              <ui.Button
-                variant="contrast"
-                disabled={!ready()}
-                busy={running()}
-                onClick={() => void runReview()}
-              >
-                {running() ? ctx.t('settings.run.running') : ctx.t('settings.run.button')}
-              </ui.Button>
-            </ui.SettingsRow>
-          </ui.SettingsSection>
         </ui.SettingsLayout>
       );
     }
