@@ -26,38 +26,9 @@ export interface CodeReviewSettings {
   securityScanning: boolean;
   maximumRepairAttempts: number;
   reviewDepth: ReviewDepth;
-  localOnly: boolean;
   sequentialModelLoading: boolean;
   models: CodeReviewModels;
   qualityGates: QualityGates;
-}
-
-/**
- * Providers that normally run inference locally. OpenCode's provider records do
- * not expose an `isLocal` flag, so local-only enforcement relies on the provider
- * id. Users with a custom local provider can still select it explicitly; the
- * check is intentionally conservative and never silently downgrades to a cloud
- * provider.
- */
-export const LOCAL_PROVIDER_IDS = new Set([
-  'ollama',
-  'lmstudio',
-  'lm-studio',
-  'local',
-  'llama.cpp',
-  'llamacpp',
-  'llama-cpp',
-  'vllm',
-  'koboldcpp',
-  'text-generation-webui',
-  'jan',
-  'gpt4all',
-  'mlx',
-  'llamaedge',
-]);
-
-export function isLocalProvider(providerID: string): boolean {
-  return LOCAL_PROVIDER_IDS.has(providerID.toLowerCase());
 }
 
 export const defaultSettings: CodeReviewSettings = {
@@ -68,7 +39,6 @@ export const defaultSettings: CodeReviewSettings = {
   securityScanning: true,
   maximumRepairAttempts: 3,
   reviewDepth: 'standard',
-  localOnly: true,
   sequentialModelLoading: true,
   models: {
     planner: null,
@@ -127,7 +97,6 @@ export function mergeSettings(input: unknown): CodeReviewSettings {
     reviewDepth: REVIEW_DEPTHS.includes(parsed.reviewDepth as ReviewDepth)
       ? (parsed.reviewDepth as ReviewDepth)
       : d.reviewDepth,
-    localOnly: bool(parsed.localOnly, d.localOnly),
     sequentialModelLoading: bool(parsed.sequentialModelLoading, d.sequentialModelLoading),
     models: {
       planner: modelValue(models.planner, d.models.planner),

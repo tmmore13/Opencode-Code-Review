@@ -18,7 +18,7 @@ An OpenCode V2 plugin that reviews changes with a model of your choice, runs det
 - OpenCode Desktop 2.4.6 or newer with plugin support.
 - Node.js 22 or newer.
 - `git` on `PATH`.
-- A configured OpenCode provider. The review model does not need to be declared under `providers` in `opencode.json`; it may be entered directly as `providerID/modelID` in Code Review settings. Local providers can be selected with local-only inference enabled.
+- A configured OpenCode provider. The review model does not need to be declared under `providers` in `opencode.json`; it may be entered directly as `providerID/modelID` in Code Review settings.
 
 ## Install
 
@@ -66,7 +66,6 @@ Open **Settings → Code Review**.
 | Run security checks | Runs available security scanners; the built-in secret scan always runs. |
 | Code review model | Selects an available model in `providerID/modelID` form. The empty choice inherits OpenCode's default model. Models do not need to be declared under `providers` in `opencode.json`. |
 | Custom model reference | Enter any `providerID/modelID` that the provider serves, including a model OpenCode does not list. Press Enter to apply; leave empty to inherit the default. |
-| Local-only inference | Refuses to send code to a provider that is not a known local provider. |
 | Review depth | Quick, standard, deep, security or full project. |
 | Quality gates | Require passing tests, successful build, security scan, and block open critical/high findings. |
 

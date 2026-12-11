@@ -1,4 +1,3 @@
-import { isLocalProvider } from './settings.js';
 
 export interface ModelRef {
   providerID: string;
@@ -43,14 +42,6 @@ export function parseModelRef(ref: string): ModelRef {
 
 export function formatModelRef(ref: ModelRef): string {
   return `${ref.providerID}/${ref.modelID}`;
-}
-
-export function isLocalModelRef(ref: string): boolean {
-  try {
-    return isLocalProvider(parseModelRef(ref).providerID);
-  } catch {
-    return false;
-  }
 }
 
 /**

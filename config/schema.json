@@ -21,7 +21,6 @@
           "enum": ["quick", "standard", "deep", "security", "full project"],
           "default": "standard"
         },
-        "localOnly": { "type": "boolean", "default": true },
         "sequentialModelLoading": { "type": "boolean", "default": true },
         "models": {
           "type": "object",

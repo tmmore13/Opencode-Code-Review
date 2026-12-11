@@ -3,7 +3,7 @@ import { Plugin } from '@opencode/plugin';
 import { Schema } from 'effect';
 import { CodeReviewRpc } from './contract.js';
 import { PrefsSchema, defaultPrefs, prefsToSettings, settingsToPrefs, type Prefs } from './prefs.js';
-import { isLocalProvider, mergeSettings, type ReviewDepth } from './settings.js';
+import { mergeSettings, type ReviewDepth } from './settings.js';
 import { OpenCodeProviderAdapter, formatModelRef, parseModelRef } from './modelProvider.js';
 import { WorkflowOrchestrator, type ReviewProgressCallback } from './workflowOrchestrator.js';
 import { ValidationEngine } from './validationEngine.js';
@@ -74,12 +74,6 @@ export default Plugin.define({
       }
 
       const parsed = parseModelRef(ref);
-      if (settings.localOnly && !isLocalProvider(parsed.providerID)) {
-        throw new Error(
-          `Local-only inference is enabled, but "${parsed.providerID}" is not a known local provider. ` +
-            'Select a local model, or turn off local-only inference in Settings > Code Review.',
-        );
-      }
 
       // Do not require the selected model to appear in OpenCode's model
       // catalog. Local providers can serve models that were loaded after
@@ -205,7 +199,6 @@ export default Plugin.define({
         `- Automatic review: ${prefs.automaticReview ? 'yes' : 'no'}`,
         `- Review depth: ${prefs.reviewDepth}`,
         `- Model: ${prefs.reviewerModel ?? 'OpenCode default model'}`,
-        `- Local-only inference: ${prefs.localOnly ? 'yes' : 'no'}`,
         '',
         '### Working tree',
         '',

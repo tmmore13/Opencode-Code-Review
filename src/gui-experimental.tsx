@@ -30,7 +30,6 @@ export default Plugin.define({
       'entry.reviewerModel': 'Code review model',
       'entry.reviewerModelCustom': 'Custom model reference',
       'entry.reviewDepth': 'Review depth',
-      'entry.localOnly': 'Local-only inference',
       'settings.general': 'General',
       'settings.enable': 'Enable Code Review',
       'settings.enable.description': 'Allow reviews, commands and the review panel to run.',
@@ -51,8 +50,6 @@ export default Plugin.define({
       'settings.model.custom.description':
         'Enter providerID/modelID to use a model that OpenCode does not list. Leave empty to inherit the default model.',
       'settings.model.custom.placeholder': 'providerID/modelID',
-      'settings.localOnly': 'Local-only inference',
-      'settings.localOnly.description': 'Refuse to send code to cloud providers.',
       'settings.review.section': 'Review',
       'settings.review.depth': 'Review depth',
       'settings.review.depth.description': 'How much context the reviewer receives.',
@@ -305,19 +302,6 @@ export default Plugin.define({
                 }}
               />
             </ui.SettingsRow>
-            <ui.SettingsRow
-              id="localOnly"
-              title={ctx.t('settings.localOnly')}
-              description={ctx.t('settings.localOnly.description')}
-            >
-              <ui.Switch
-                label={ctx.t('settings.localOnly')}
-                hideLabel
-                checked={store.value.localOnly}
-                disabled={!ready()}
-                onChange={(checked: boolean) => update(draft => { draft.localOnly = checked; })}
-              />
-            </ui.SettingsRow>
           </ui.SettingsSection>
 
           <ui.SettingsSection title={ctx.t('settings.review.section')}>
@@ -427,7 +411,6 @@ export default Plugin.define({
           { id: 'reviewerModel', title: ctx.t('entry.reviewerModel') },
           { id: 'reviewerModelCustom', title: ctx.t('entry.reviewerModelCustom') },
           { id: 'reviewDepth', title: ctx.t('entry.reviewDepth') },
-          { id: 'localOnly', title: ctx.t('entry.localOnly') },
         ];
       },
       render: () => <CodeReviewSettings />,

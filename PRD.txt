@@ -91,7 +91,6 @@ No model name should be hardcoded into the review agent.
 | Automatic testing | On |
 | Security scanning | On |
 | Require approval before commit | On |
-| Local-only inference | On |
 | Sequential model loading | On |
 
 These values are examples, not mandatory defaults for every installation.
@@ -589,7 +588,6 @@ The following illustrates the proposed logical configuration structure. The fina
     "securityScanning": true,
     "maximumRepairAttempts": 3,
     "reviewDepth": "standard",
-    "localOnly": true,
     "sequentialModelLoading": true,
     "models": {
       "planner": "<user-selected model or inherit>",
@@ -756,7 +754,6 @@ The page loads preferences and the model list on mount, shows loading/saving/err
 | Run tests automatically | Switch | Runs the detected project test command during validation |
 | Run security checks | Switch | Runs available external scanners; the built-in secret scan always runs |
 | Code review model | Select | Model in `providerID/modelID` form; empty choice inherits the OpenCode default |
-| Local-only inference | Switch | Rejects providers that are not known local providers |
 | Review depth | Select | Quick, standard, deep, security or full project |
 | Require passing tests | Switch | Quality gate |
 | Require successful build | Switch | Quality gate |
@@ -770,7 +767,7 @@ The model dropdown is populated from `ctx.client.model.list()`. Disabled models 
 
 A review cycle:
 
-1. Loads the saved preferences and resolves the model, including local-only enforcement.
+1. Loads the saved preferences and resolves the model.
 2. Detects and runs validation: package test/build scripts, ESLint or Ruff, TypeScript or mypy, and gitleaks/trivy when configured. Missing commands are reported as `configured: false`, not as passes.
 3. Scans added diff lines for credentials and redacts credential values before building the prompt.
 4. Calls `ctx.experimental.generate.text({ prompt, model })` through an adapter with a timeout and abort support. There is no stubbed or simulated model call.

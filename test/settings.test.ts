@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   defaultSettings,
   mergeSettings,
-  isLocalProvider,
 } from '../src/settings.js';
 import { defaultPrefs, prefsToSettings, settingsToPrefs } from '../src/prefs.js';
 
@@ -46,8 +45,7 @@ test('empty reviewer model falls back to inherit', () => {
   assert.equal(prefs.reviewerModel, undefined);
 });
 
-test('local provider detection is case-insensitive and conservative', () => {
-  assert.equal(isLocalProvider('OLLAMA'), true);
-  assert.equal(isLocalProvider('lm-studio'), true);
-  assert.equal(isLocalProvider('openai'), false);
+test('stored localOnly preference is ignored', () => {
+  const merged = mergeSettings({ localOnly: true });
+  assert.equal('localOnly' in merged, false);
 });

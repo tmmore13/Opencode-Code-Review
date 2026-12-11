@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatModelRef,
-  isLocalModelRef,
   parseModelRef,
 } from '../src/modelProvider.js';
 
@@ -24,8 +23,3 @@ test('invalid model references report the expected shape without prescribing a m
   assert.throws(() => parseModelRef('missing-model/'), /Expected "providerID\/modelID"/);
 });
 
-test('local model detection follows the provider id', () => {
-  assert.equal(isLocalModelRef('lmstudio/qwen/qwen3.6-35b-a3b'), true);
-  assert.equal(isLocalModelRef('openai/some-model'), false);
-  assert.equal(isLocalModelRef('not-a-reference'), false);
-});
